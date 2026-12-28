@@ -29,6 +29,40 @@ namespace my_books.Controllers
             return Ok(allBooks);
         }
 
+        [Authorize(Roles = UserRoles.Author)] //new
+        [HttpGet("filter-books")]
+        public IActionResult FilterBooks(
+            string genre = null,
+            bool? isRead = null,
+            int? minRate = null,
+            string sortBy = null)
+        {
+            if (minRate.HasValue)
+            {
+                if (minRate.Value < 1 || minRate.Value > 5)
+                {
+                    return BadRequest("Rating must be between 1 and 5.");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(sortBy))
+            {
+                sortBy = sortBy.Trim().ToLower();
+
+                if (sortBy != "title" &&
+                    sortBy != "rating" &&
+                    sortBy != "dateadded")
+                {
+                    return BadRequest("Invalid sorting option. Use title, rating or dateadded.");
+                }
+            }
+
+            var filteredBooks = _booksService.FilterBooks(
+                genre, isRead, minRate, sortBy);
+
+            return Ok(filteredBooks);
+        }
+
         [Authorize(Roles = UserRoles.Admin)]
         [HttpGet("get-book-by-id/{id}")]
         public IActionResult GetBookById(int id)
@@ -38,14 +72,14 @@ namespace my_books.Controllers
         }
 
         [HttpPost("add-book-with-authors")]
-        public IActionResult AddBook([FromBody]BookVM book)
+        public IActionResult AddBook([FromBody] BookVM book)
         {
             _booksService.AddBookWithAuthors(book);
             return Ok();
         }
 
         [HttpPut("update-book-by-id/{id}")]
-        public IActionResult UpdateBookById(int id, [FromBody]BookVM book)
+        public IActionResult UpdateBookById(int id, [FromBody] BookVM book)
         {
             var updatedBook = _booksService.UpdateBookById(id, book);
             return Ok(updatedBook);

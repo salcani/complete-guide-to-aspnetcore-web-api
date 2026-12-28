@@ -44,9 +44,52 @@ namespace my_books.Data.Services
                 _context.SaveChanges();
             }
         }
-    
+
         public List<Book> GetAllBooks() => _context.Books.ToList();
-        public BookWithAuthorsVM GetBookById(int bookId) 
+
+        public List<Book> FilterBooks(string genre, bool? isRead, int? minRate, string sortBy) //new
+        {
+            var query = _context.Books.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(genre))
+            {
+                genre = genre.Trim().ToLower();
+
+                query = query.Where(b => b.Genre.ToLower() == genre);
+            }
+
+            if (isRead.HasValue)
+            {
+                query = query.Where(b => b.IsRead == isRead.Value);
+            }
+
+            if (minRate.HasValue)
+            {
+                query = query.Where(b => b.Rate.HasValue && b.Rate.Value >= minRate.Value);
+            }
+
+            switch (sortBy?.Trim().ToLower())
+            {
+                case "title":
+                    query = query.OrderBy(b => b.Title);
+                    break;
+
+                case "rating":
+                    query = query.OrderByDescending(b => b.Rate);
+                    break;
+
+                case "dateadded":
+                    query = query.OrderByDescending(b => b.DateAdded);
+                    break;
+
+                default:
+                    query = query.OrderBy(b => b.Id);
+                    break;
+            }
+
+            return query.ToList();
+        }
+        public BookWithAuthorsVM GetBookById(int bookId)
         {
             var _bookWithAuthors = _context.Books.Where(n => n.Id == bookId).Select(book => new BookWithAuthorsVM()
             {
@@ -67,7 +110,7 @@ namespace my_books.Data.Services
         public Book UpdateBookById(int bookId, BookVM book)
         {
             var _book = _context.Books.FirstOrDefault(n => n.Id == bookId);
-            if(_book != null)
+            if (_book != null)
             {
                 _book.Title = book.Title;
                 _book.Description = book.Description;
@@ -86,7 +129,7 @@ namespace my_books.Data.Services
         public void DeleteBookById(int bookId)
         {
             var _book = _context.Books.FirstOrDefault(n => n.Id == bookId);
-            if(_book != null)
+            if (_book != null)
             {
                 _context.Books.Remove(_book);
                 _context.SaveChanges();
